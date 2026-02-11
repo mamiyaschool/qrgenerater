@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カスタムQRコードジェネレーター</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #10b981;
+            --secondary-dark: #059669;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --bg: #f9fafb;
+            --bg-card: #ffffff;
+            --border: #e5e7eb;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        
+        .container {
+            background-color: var(--bg-card);
+            border-radius: 1rem;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            padding: 1.25rem;
+            color: white;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            font-size: 1.5rem;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-weight: 300;
+            font-size: 0.9rem;
+        }
+        
+        .content {
+            padding: 1rem;
+        }
+        
+        .preview-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 1rem;
+            background-color: var(--bg);
+            border-radius: 0.75rem;
+            padding: 1rem;
+        }
+        
+        .preview-section h2 {
+            font-size: 1.2rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        #qrcode {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+        }
+        
+        #qrcode canvas {
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            cursor: pointer;
+        }
+        
+        .save-instructions {
+            background-color: #f0f9ff;
+            border-left: 4px solid #3b82f6;
+            padding: 0.75rem;
+            margin-top: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            width: 100%;
+        }
+        
+        .save-instructions h3 {
+            margin-bottom: 0.25rem;
+            color: #1e40af;
+            font-size: 0.9rem;
+        }
+        
+        .save-instructions ol {
+            margin-left: 1.25rem;
+            margin-top: 0.25rem;
+        }
+        
+        .save-instructions li {
+            margin-bottom: 0.25rem;
+        }
+        
+        .save-instructions strong {
+            color: var(--primary);
+        }
+        
+        .form-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        label {
+            font-weight: 500;
+            color: var(--text);
+            font-size: 0.85rem;
+        }
+        
+        input[type="text"] {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+        
+        .color-section {
+            background-color: var(--bg);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .color-section h2 {
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .color-picker {
+            margin-bottom: 0.5rem;
+        }
+        
+        .color-picker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        
+        .color-picker-title {
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+        
+        .color-preview {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 0.5rem;
+            border: 3px solid white;
+            box-shadow: 0 0 0 1px var(--border);
+        }
+        
+        .color-sliders {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .slider-label {
+            width: 1.25rem;
+            height: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.25rem;
+            font-weight: 700;
+            font-size: 0.7rem;
+            color: white;
+        }
+        
+        .r-label {
+            background-color: #ef4444;
+        }
+        
+        .g-label {
+            background-color: #10b981;
+        }
+        
+        .b-label {
+            background-color: #3b82f6;
+        }
+        
+        .slider-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        .color-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        .color-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .color-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .r-slider {
+            background: linear-gradient(to right, #fee2e2, #ef4444);
+        }
+        
+        .g-slider {
+            background: linear-gradient(to right, #dcfce7, #10b981);
+        }
+        
+        .b-slider {
+            background: linear-gradient(to right, #dbeafe, #3b82f6);
+        }
+        
+        .value-display {
+            width: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-light);
+        }
+        
+        .accordion {
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        
+        .accordion-header {
+            background-color: var(--bg);
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .accordion-header:hover {
+            background-color: #f3f4f6;
+        }
+        
+        .accordion-icon {
+            transition: transform 0.3s;
+        }
+        
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background-color: white;
+        }
+        
+        .accordion-content.active {
+            max-height: 500px;
+        }
+        
+        .logo-section {
+            padding: 1rem;
+        }
+        
+        .logo-upload {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .logo-preview-container {
+            width: 60px;
+            height: 60px;
+            border-radius: 0.5rem;
+            background-color: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #d1d5db;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .logo-preview-container svg {
+            color: #9ca3af;
+            width: 24px;
+            height: 24px;
+        }
+        
+        .logo-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: none;
+        }
+        
+        .file-input-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background-color: var(--primary);
+            color: white;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .file-input-label:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        .file-input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+        
+        .logo-controls {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .logo-control-item {
+            flex: 1;
+        }
+        
+        .logo-control-slider {
+            width: 100%;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #dbeafe, #3b82f6);
+            outline: none;
+            margin-top: 0.5rem;
+        }
+        
+        .logo-control-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .logo-control-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .logo-control-value {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-light);
+            margin-top: 0.25rem;
+        }
+        
+        .btn {
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+            color: white;
+            margin-top: 0.75rem;
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--secondary-dark);
+        }
+        
+        .success-message {
+            background-color: #d1fae5;
+            border-left: 4px solid #10b981;
+            padding: 0.5rem 0.75rem;
+            margin-top: 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            color: #065f46;
+            display: none;
+        }
+        
+        .error-message {
+            background-color: #fee2e2;
+            border-left: 4px solid #ef4444;
+            padding: 0.5rem 0.75rem;
+            margin-top: 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            color: #b91c1c;
+            display: none;
+        }
+        
+        /* QRコード拡大表示用のスタイル */
+        .qr-fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        
+        .qr-fullscreen.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .qr-fullscreen-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+        }
+        
+        .qr-fullscreen-image {
+            max-width: 100%;
+            max-height: 90vh;
+            border: 4px solid white;
+            border-radius: 1rem;
+        }
+        
+        .qr-fullscreen-close {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 40px;
+            height: 40px;
+            background-color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            color: var(--text);
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .qr-fullscreen-instructions {
+            position: absolute;
+            bottom: -60px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: white;
+            font-size: 0.85rem;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+        }
+        
+        /* メッセージ */
+        .toast-message {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--secondary);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 1001;
+            font-size: 0.85rem;
+            max-width: 90%;
+            text-align: center;
+        }
+        
+        .toast-message.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .toast-message svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .button-group .btn {
+            flex: 1;
+        }
+        
+        .help-section {
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        @media (max-width: 480px) {
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>QRコードジェネレーター</h1>
+            <p>カスタムQRコードを簡単に作成</p>
+        </div>
+        
+        <div class="content">
+            <!-- フォームセクション（最初に表示） -->
+            <div class="form-section">
+                <div class="input-group">
+                    <label for="url">URL</label>
+                    <input type="text" id="url" placeholder="https://example.com" value="https://www.city.moriguchi.osaka.jp/kakukanoannai/moriguchicitykyoikucenter/index.html">
+                </div>
+                
+                <!-- アコーディオン：ロゴ設定 -->
+                <div class="accordion">
+                    <div class="accordion-header" id="logo-header">
+                        <span>中央のロゴ</span>
+                        <span class="accordion-icon">▼</span>
+                    </div>
+                    <div class="accordion-content" id="logo-content">
+                        <div class="logo-section">
+                            <div class="logo-upload">
+                                <div class="logo-preview-container">
+                                    <svg id="upload-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <img id="logo-preview" class="logo-preview" alt="ロゴプレビュー">
+                                </div>
+                                <label for="logo-file" class="file-input-label">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                        <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
+                                    </svg>
+                                    画像を選択
+                                </label>
+                                <input type="file" id="logo-file" class="file-input" accept="image/png, image/jpeg, image/gif">
+                            </div>
+                            
+                            <div id="success-message" class="success-message">画像をアップロードしました</div>
+                            <div id="error-message" class="error-message">画像のアップロードに失敗しました</div>
+                            
+                            <div class="logo-controls">
+                                <div class="logo-control-item">
+                                    <label for="logo-size">サイズ</label>
+                                    <input type="range" id="logo-size" min="10" max="40" value="20" class="logo-control-slider">
+                                    <div class="logo-control-value">
+                                        <span id="logo-size-value">20</span>%
+                                    </div>
+                                </div>
+                                
+                                <div class="logo-control-item">
+                                    <label for="logo-padding">余白</label>
+                                    <input type="range" id="logo-padding" min="0" max="10" value="2" class="logo-control-slider">
+                                    <div class="logo-control-value">
+                                        <span id="logo-padding-value">2</span>px
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button id="generate-btn" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
+                            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                        </svg>
+                        QRコードを生成
+                    </button>
+                </div>
+            </div>
+            
+            <!-- プレビューセクション -->
+            <div class="preview-section">
+                <h2>プレビュー</h2>
+                <div id="qrcode"></div>
+            </div>
+            
+            <!-- カラーセクション -->
+            <div class="color-section">
+                <h2>QRコードの色</h2>
+                <div class="color-picker">
+                    <div class="color-picker-header">
+                        <div class="color-picker-title">前景色</div>
+                        <div class="color-preview" id="foreground-preview"></div>
+                    </div>
+                    <div class="color-sliders">
+                        <div class="slider-group">
+                            <div class="slider-label r-label">R</div>
+                            <div class="slider-container">
+                                <input type="range" id="foreground-r" min="0" max="255" value="67" class="color-slider r-slider">
+                            </div>
+                            <div class="value-display" id="foreground-r-value">67</div>
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-label g-label">G</div>
+                            <div class="slider-container">
+                                <input type="range" id="foreground-g" min="0" max="255" value="97" class="color-slider g-slider">
+                            </div>
+                            <div class="value-display" id="foreground-g-value">97</div>
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-label b-label">B</div>
+                            <div class="slider-container">
+                                <input type="range" id="foreground-b" min="0" max="255" value="238" class="color-slider b-slider">
+                            </div>
+                            <div class="value-display" id="foreground-b-value">238</div>
+                        </div>
+                    </div>
+                    
+                    <div class="color-picker-header" style="margin-top: 1rem;">
+                        <div class="color-picker-title">背景色</div>
+                        <div class="color-preview" id="background-preview"></div>
+                    </div>
+                    <div class="color-sliders">
+                        <div class="slider-group">
+                            <div class="slider-label r-label">R</div>
+                            <div class="slider-container">
+                                <input type="range" id="background-r" min="0" max="255" value="255" class="color-slider r-slider">
+                            </div>
+                            <div class="value-display" id="background-r-value">255</div>
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-label g-label">G</div>
+                            <div class="slider-container">
+                                <input type="range" id="background-g" min="0" max="255" value="255" class="color-slider g-slider">
+                            </div>
+                            <div class="value-display" id="background-g-value">255</div>
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-label b-label">B</div>
+                            <div class="slider-container">
+                                <input type="range" id="background-b" min="0" max="255" value="255" class="color-slider b-slider">
+                            </div>
+                            <div class="value-display" id="background-b-value">255</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ヘルプセクション -->
+            <div class="help-section">
+                <div class="save-instructions">
+                    <h3>QRコードを保存する方法:</h3>
+                    <ol>
+                        <li>QRコードを<strong>右クリック</strong>してください</li>
+                        <li>「<strong>名前を付けて画像を保存</strong>」を選択</li>
+                    </ol>
+                </div>
+                
+                <button id="view-fullscreen-btn" class="btn btn-secondary" style="margin-top: 0.75rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M1.5 1a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4A1.5 1.5 0 0 1 1.5 0h4a.5.5 0 0 1 0 1h-4zM10 .5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 16 1.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zM.5 10a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 0 14.5v-4a.5.5 0 0 1 .5-.5zm15 0a.5.5 0 0 1 .5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5z"/>
+                    </svg>
+                    拡大表示
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- QRコード拡大表示 -->
+    <div class="qr-fullscreen" id="qr-fullscreen">
+        <div class="qr-fullscreen-content">
+            <img id="qr-fullscreen-image" class="qr-fullscreen-image" alt="QRコード">
+            <div class="qr-fullscreen-close" id="qr-fullscreen-close">&times;</div>
+            <div class="qr-fullscreen-instructions">
+                右クリックして「名前を付けて画像を保存」を選択
+            </div>
+        </div>
+    </div>
+    
+    <!-- トーストメッセージ -->
+    <div class="toast-message" id="toast-message">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+        </svg>
+        <span id="toast-message-text">QRコードを生成しました</span>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 要素の取得
+            const urlInput = document.getElementById('url');
+            const generateBtn = document.getElementById('generate-btn');
+            const viewFullscreenBtn = document.getElementById('view-fullscreen-btn');
+            const qrcodeContainer = document.getElementById('qrcode');
+            const logoFileInput = document.getElementById('logo-file');
+            const logoPreview = document.getElementById('logo-preview');
+            const uploadIcon = document.getElementById('upload-icon');
+            const successMessage = document.getElementById('success-message');
+            const errorMessage = document.getElementById('error-message');
+            const logoSizeSlider = document.getElementById('logo-size');
+            const logoSizeValue = document.getElementById('logo-size-value');
+            const logoPaddingSlider = document.getElementById('logo-padding');
+            const logoPaddingValue = document.getElementById('logo-padding-value');
+            
+            // アコーディオン要素
+            const logoHeader = document.getElementById('logo-header');
+            const logoContent = document.getElementById('logo-content');
+            
+            // 拡大表示関連の要素
+            const qrFullscreen = document.getElementById('qr-fullscreen');
+            const qrFullscreenImage = document.getElementById('qr-fullscreen-image');
+            const qrFullscreenClose = document.getElementById('qr-fullscreen-close');
+            
+            // メッセージ関連の要素
+            const toastMessage = document.getElementById('toast-message');
+            const toastMessageText = document.getElementById('toast-message-text');
+            
+            // カラースライダーの設定
+            const foregroundSliders = {
+                r: document.getElementById('foreground-r'),
+                g: document.getElementById('foreground-g'),
+                b: document.getElementById('foreground-b')
+            };
+            
+            const backgroundSliders = {
+                r: document.getElementById('background-r'),
+                g: document.getElementById('background-g'),
+                b: document.getElementById('background-b')
+            };
+            
+            const foregroundPreview = document.getElementById('foreground-preview');
+            const backgroundPreview = document.getElementById('background-preview');
+            
+            let logoImage = null;
+            let logoSize = 20; // デフォルトは20%
+            let logoPadding = 2; // デフォルトは2px
+            let qrCodeDataUrl = null; // QRコードの画像データURL
+            
+            // アコーディオンの動作設定
+            function setupAccordion(header, content) {
+                header.addEventListener('click', function() {
+                    const isActive = content.classList.contains('active');
+                    
+                    if (isActive) {
+                        content.classList.remove('active');
+                        header.querySelector('.accordion-icon').style.transform = 'rotate(0deg)';
+                    } else {
+                        content.classList.add('active');
+                        header.querySelector('.accordion-icon').style.transform = 'rotate(180deg)';
+                    }
+                });
+            }
+            
+            // アコーディオンの設定
+            setupAccordion(logoHeader, logoContent);
+            
+            // スライダーの値表示を更新
+            function updateSliderValues() {
+                document.getElementById('foreground-r-value').textContent = foregroundSliders.r.value;
+                document.getElementById('foreground-g-value').textContent = foregroundSliders.g.value;
+                document.getElementById('foreground-b-value').textContent = foregroundSliders.b.value;
+                
+                document.getElementById('background-r-value').textContent = backgroundSliders.r.value;
+                document.getElementById('background-g-value').textContent = backgroundSliders.g.value;
+                document.getElementById('background-b-value').textContent = backgroundSliders.b.value;
+            }
+            
+            // カラープレビューを更新
+            function updateColorPreviews() {
+                const foregroundColor = `rgb(${foregroundSliders.r.value}, ${foregroundSliders.g.value}, ${foregroundSliders.b.value})`;
+                const backgroundColor = `rgb(${backgroundSliders.r.value}, ${backgroundSliders.g.value}, ${backgroundSliders.b.value})`;
+                
+                foregroundPreview.style.backgroundColor = foregroundColor;
+                backgroundPreview.style.backgroundColor = backgroundColor;
+            }
+            
+            // スライダーのイベントリスナー
+            document.querySelectorAll('.color-slider').forEach(slider => {
+                slider.addEventListener('input', function() {
+                    updateSliderValues();
+                    updateColorPreviews();
+                });
+                
+                // スライダーの値が変更されたらQRコードを更新
+                slider.addEventListener('change', function() {
+                    generateQRCode();
+                });
+            });
+            
+            // ロゴサイズスライダーのイベントリスナー
+            logoSizeSlider.addEventListener('input', function() {
+                logoSize = this.value;
+                logoSizeValue.textContent = logoSize;
+            });
+            
+            logoSizeSlider.addEventListener('change', function() {
+                generateQRCode();
+            });
+            
+            // ロゴパディングスライダーのイベントリスナー
+            logoPaddingSlider.addEventListener('input', function() {
+                logoPadding = this.value;
+                logoPaddingValue.textContent = logoPadding;
+            });
+            
+            logoPaddingSlider.addEventListener('change', function() {
+                generateQRCode();
+            });
+            
+            // ファイルアップロードのイベントリスナー
+            logoFileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                
+                if (file) {
+                    // ファイルがPNG、JPEG、GIFかどうかをチェック
+                    if (!file.type.match('image/png') && !file.type.match('image/jpeg') && !file.type.match('image/gif')) {
+                        showToast('PNG、JPEG、またはGIF画像のみアップロードできます', true);
+                        errorMessage.textContent = 'PNG、JPEG、またはGIF画像のみアップロードできます';
+                        errorMessage.style.display = 'block';
+                        successMessage.style.display = 'none';
+                        return;
+                    }
+                    
+                    // ファイルサイズをチェック（2MB以下）
+                    if (file.size > 2 * 1024 * 1024) {
+                        showToast('画像サイズは2MB以下にしてください', true);
+                        errorMessage.textContent = '画像サイズは2MB以下にしてください';
+                        errorMessage.style.display = 'block';
+                        successMessage.style.display = 'none';
+                        return;
+                    }
+                    
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(e) {
+                        logoImage = e.target.result;
+                        logoPreview.src = logoImage;
+                        logoPreview.style.display = 'block';
+                        uploadIcon.style.display = 'none';
+                        
+                        successMessage.style.display = 'block';
+                        errorMessage.style.display = 'none';
+                        
+                        // QRコードを再生成
+                        generateQRCode();
+                        showToast('ロゴを追加しました');
+                    };
+                    
+                    reader.onerror = function() {
+                        showToast('画像の読み込みに失敗しました', true);
+                        errorMessage.textContent = '画像の読み込み中にエラーが発生しました';
+                        errorMessage.style.display = 'block';
+                        successMessage.style.display = 'none';
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // QRコード生成
+            function generateQRCode() {
+                const url = urlInput.value.trim() || 'https://www.city.moriguchi.osaka.jp/kakukanoannai/moriguchicitykyoikucenter/index.html';
+                const foregroundColor = `rgb(${foregroundSliders.r.value}, ${foregroundSliders.g.value}, ${foregroundSliders.b.value})`;
+                const backgroundColor = `rgb(${backgroundSliders.r.value}, ${backgroundSliders.g.value}, ${backgroundSliders.b.value})`;
+                
+                // 既存のQRコードをクリア
+                qrcodeContainer.innerHTML = '';
+                
+                // QRコードを生成
+                const qr = qrcode(0, 'M');
+                qr.addData(url);
+                qr.make();
+                
+                // QRコードをキャンバスに描画
+                const canvas = document.createElement('canvas');
+                const size = 200;
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                
+                // 背景を描画
+                ctx.fillStyle = backgroundColor;
+                ctx.fillRect(0, 0, size, size);
+                
+                // QRコードのモジュールサイズを計算
+                const moduleCount = qr.getModuleCount();
+                const moduleSize = size / moduleCount;
+                
+                // QRコードを描画
+                ctx.fillStyle = foregroundColor;
+                for (let row = 0; row < moduleCount; row++) {
+                    for (let col = 0; col < moduleCount; col++) {
+                        if (qr.isDark(row, col)) {
+                            ctx.fillRect(
+                                col * moduleSize,
+                                row * moduleSize,
+                                moduleSize,
+                                moduleSize
+                            );
+                        }
+                    }
+                }
+                
+                // 中央にロゴを配置
+                if (logoImage) {
+                    const logoSizePixels = size * (logoSize / 100);
+                    const logoPosition = (size - logoSizePixels) / 2;
+                    
+                    // ロゴの周りに余白を作成（背景色で塗りつぶし）
+                    if (logoPadding > 0) {
+                        const paddingSize = logoSizePixels + (logoPadding * 2);
+                        const paddingPosition = (size - paddingSize) / 2;
+                        
+                        // 中央に円形の余白を描画
+                        ctx.fillStyle = backgroundColor;
+                        ctx.beginPath();
+                        ctx.arc(size / 2, size / 2, paddingSize / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    
+                    // ロゴを描画
+                    const img = new Image();
+                    img.onload = function() {
+                        ctx.drawImage(img, logoPosition, logoPosition, logoSizePixels, logoSizePixels);
+                        // QRコードの画像データURLを保存
+                        qrCodeDataUrl = canvas.toDataURL('image/png');
+                        
+                        // フルスクリーン表示用の画像を更新
+                        qrFullscreenImage.src = qrCodeDataUrl;
+                    };
+                    img.src = logoImage;
+                } else {
+                    // ロゴがない場合はそのままデータURLを保存
+                    qrCodeDataUrl = canvas.toDataURL('image/png');
+                    
+                    // フルスクリーン表示用の画像を更新
+                    qrFullscreenImage.src = qrCodeDataUrl;
+                }
+                
+                // キャンバスをクリック可能にする
+                canvas.style.cursor = 'pointer';
+                canvas.title = '右クリックして「名前を付けて画像を保存」を選択';
+                canvas.addEventListener('click', function() {
+                    showFullscreen();
+                });
+                
+                qrcodeContainer.appendChild(canvas);
+            }
+            
+            // QRコードを拡大表示
+            function showFullscreen() {
+                qrFullscreen.classList.add('active');
+                showToast('QRコードを拡大表示しました');
+            }
+            
+            // 拡大表示を閉じる
+            function closeFullscreen() {
+                qrFullscreen.classList.remove('active');
+            }
+            
+            // トーストメッセージを表示
+            function showToast(message, isError = false) {
+                toastMessageText.textContent = message;
+                
+                if (isError) {
+                    toastMessage.style.backgroundColor = '#ef4444';
+                } else {
+                    toastMessage.style.backgroundColor = '#10b981';
+                }
+                
+                toastMessage.classList.add('active');
+                
+                // 2秒後にメッセージを非表示
+                setTimeout(() => {
+                    toastMessage.classList.remove('active');
+                }, 2000);
+            }
+            
+            // イベントリスナー
+            generateBtn.addEventListener('click', function() {
+                generateQRCode();
+                showToast('QRコードを生成しました');
+            });
+            
+            // URLが変更されたらQRコードを更新
+            urlInput.addEventListener('change', function() {
+                generateQRCode();
+            });
+            
+            viewFullscreenBtn.addEventListener('click', showFullscreen);
+            qrFullscreenClose.addEventListener('click', closeFullscreen);
+            
+            // フルスクリーン表示の外側をクリックしたときに閉じる
+            qrFullscreen.addEventListener('click', function(e) {
+                if (e.target === qrFullscreen) {
+                    closeFullscreen();
+                }
+            });
+            
+            // 初期値の設定
+            updateSliderValues();
+            updateColorPreviews();
+            logoSizeValue.textContent = logoSize;
+            logoPaddingValue.textContent = logoPadding;
+            
+            // 初期QRコード生成
+            generateQRCode();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cc4ad9927317e85',t:'MTc3MDgyMTYzMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
+
+<input type="text" id="url" placeholder="https://example.com" value="https://www.city.moriguchi.osaka.jp/kakukanoannai/moriguchicitykyoikucenter/index.html">
